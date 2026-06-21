@@ -1,0 +1,35 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: topstock-db
+    environment:
+      POSTGRES_USER: topstock
+      POSTGRES_PASSWORD: topstock_dev
+      POSTGRES_DB: topstock
+    ports:
+      # Host 127.0.0.1:5433 → container 5432. Bound to IPv4 loopback explicitly
+      # (and on 5433) to avoid clashing with a local Postgres on 5432 and to keep
+      # resolution deterministic on Windows. Connection strings use 127.0.0.1:5433.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./backend/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U topstock -d topstock"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: topstock-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  db_data:
